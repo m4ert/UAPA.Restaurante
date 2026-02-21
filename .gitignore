@@ -10,6 +10,7 @@
 .idea/
 .vs/
 *.user
+*.Development.json
 
 # Build results
 [Dd]ebug/
