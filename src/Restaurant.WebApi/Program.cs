@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Restaurant.WebApi.Persistence;
+using Aspire.Npgsql.EntityFrameworkCore.PostgreSQL;
 
 namespace Restaurant.WebApi;
 
@@ -8,14 +9,13 @@ public class Program
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
-
-        var connectionString = builder.Configuration.GetConnectionString("Default");
         
         // Add services to the container.
-        builder.Services.AddDbContext<AppDbContext>(options =>
-            options.UseNpgsql(connectionString)
-        );
-
+        builder.AddNpgsqlDbContext<AppDbContext>("prg3", settings =>
+        {
+            settings.DisableRetry = true; // Retry handled by Resiliency
+        });
+        
         builder.Services.AddControllers();
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();

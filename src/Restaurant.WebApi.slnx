@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="Restaurant.Shared\Restaurant.Shared.csproj" />
+  <Project Path="Restaurant.WebApi.AppHost/Restaurant.WebApi.AppHost.csproj" />
+  <Project Path="Restaurant.WebApi.ServiceDefaults/Restaurant.WebApi.ServiceDefaults.csproj" />
   <Project Path="Restaurant.WebApi/Restaurant.WebApi.csproj" />
 </Solution>
