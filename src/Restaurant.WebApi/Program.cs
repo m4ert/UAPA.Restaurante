@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Restaurant.WebApi.Persistence;
 using Aspire.Npgsql.EntityFrameworkCore.PostgreSQL;
+using Restaurant.WebApi.Services;
+using Restaurant.WebApi.Services.Interfaces;
 
 namespace Restaurant.WebApi;
 
@@ -17,6 +19,8 @@ public class Program
         });
         
         builder.Services.AddControllers();
+        builder.Services.AddScoped<ITableService, TableService>();
+        builder.Services.AddScoped<IOrderService, OrderService>();
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
 
