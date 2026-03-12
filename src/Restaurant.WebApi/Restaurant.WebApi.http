@@ -1,6 +1,72 @@
-@Restaurant.WebApi_HostAddress = http://localhost:5049
+@baseAddress = http://localhost:5049
+@token = <your_jwt_token_here>
 
-GET {{Restaurant.WebApi_HostAddress}}/weatherforecast/
+### ==================== AUTH ====================
+
+### Login (POST /auth/login)
+POST {{baseAddress}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "Password123"
+}
+
+###
+
+### Logout (POST /auth/logout) [Requiere token]
+POST {{baseAddress}}/auth/logout
+Authorization: Bearer {{token}}
+
+###
+
+### ==================== USERS ====================
+
+### Obtener todos los usuarios (GET /user)
+GET {{baseAddress}}/user
 Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+
+### Obtener usuario por ID (GET /user/{id})
+GET {{baseAddress}}/user/1
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+
+### Crear usuario (POST /user)
+POST {{baseAddress}}/user
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "fullName": "Administrador",
+  "username": "admin",
+  "password": "Password123",
+  "role": 1
+}
+
+###
+
+### Actualizar usuario (PUT /user/{id})
+PUT {{baseAddress}}/user/1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "fullName": "John Doe Updated",
+  "username": "johndoe_updated",
+  "password": null,
+  "role": 0,
+  "isActive": true
+}
+
+###
+
+### Eliminar usuario (DELETE /user/{id})
+DELETE {{baseAddress}}/user/1
+Authorization: Bearer {{token}}
 
 ###

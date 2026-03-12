@@ -1,7 +1,8 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
 var postgres = builder
-    .AddPostgres("postgres");
+    .AddPostgres("postgres")
+    .WithDataVolume("postgres-data");
 
 var database = postgres.AddDatabase("prg3");
 
