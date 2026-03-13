@@ -1,4 +1,4 @@
-﻿namespace Restaurant.WebApi.DTOs.Tables;
+﻿namespace Restaurant.Shared.DTOs.Tables;
 
 public class TableResponseDto
 {

@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Restaurant.Shared.DTOs.Orders;
 using Restaurant.Shared.Enums;
-using Restaurant.WebApi.DTOs.Orders;
 using Restaurant.WebApi.Persistence;
 using Restaurant.WebApi.Services.Interfaces;
 
@@ -15,7 +15,6 @@ public class OrderService : IOrderService
         _context = context;
     }
 
-    // GET /api/orders/pending — Pedidos con status Pending
     public async Task<List<PendingOrderResponseDto>> GetPendingOrdersAsync()
     {
         return await _context.Orders
@@ -43,7 +42,6 @@ public class OrderService : IOrderService
             .ToListAsync();
     }
 
-    // GET /api/orders/daily-sales — Ventas del día actual (UTC)
     public async Task<List<OrderResponseDto>> GetDailySalesAsync()
     {
         var today = DateTimeOffset.UtcNow.Date;

@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Restaurant.Shared.DTOs.Tables;
 using Restaurant.Shared.Enums;
-using Restaurant.WebApi.DTOs.Tables;
 using Restaurant.WebApi.Persistence;
 using Restaurant.WebApi.Services.Interfaces;
 
@@ -15,7 +15,6 @@ public class TableService : ITableService
         _context = context;
     }
 
-    // GET /api/tables — Lista completa de mesas
     public async Task<List<TableResponseDto>> GetAllTablesAsync()
     {
         return await _context.Tables
@@ -28,7 +27,6 @@ public class TableService : ITableService
             .ToListAsync();
     }
 
-    // GET /api/tables/occupied — Solo mesas ocupadas
     public async Task<List<TableResponseDto>> GetOccupiedTablesAsync()
     {
         return await _context.Tables

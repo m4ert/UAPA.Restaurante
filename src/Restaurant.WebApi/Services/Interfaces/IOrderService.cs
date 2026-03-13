@@ -1,4 +1,4 @@
-﻿using Restaurant.WebApi.DTOs.Orders;
+﻿using Restaurant.Shared.DTOs.Orders;
 
 namespace Restaurant.WebApi.Services.Interfaces;
 

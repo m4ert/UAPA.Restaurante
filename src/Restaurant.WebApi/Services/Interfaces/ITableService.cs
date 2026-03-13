@@ -1,4 +1,4 @@
-﻿using Restaurant.WebApi.DTOs.Tables;
+﻿using Restaurant.Shared.DTOs.Tables;
 
 namespace Restaurant.WebApi.Services.Interfaces;
 

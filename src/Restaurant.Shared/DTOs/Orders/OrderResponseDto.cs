@@ -1,4 +1,4 @@
-﻿namespace Restaurant.WebApi.DTOs.Orders;
+﻿namespace Restaurant.Shared.DTOs.Orders;
 
 public class OrderResponseDto
 {
