@@ -70,3 +70,35 @@ DELETE {{baseAddress}}/user/1
 Authorization: Bearer {{token}}
 
 ###
+
+### ==================== TABLES ====================
+
+### Obtener todas las mesas (GET /api/tables)
+GET {{baseAddress}}/api/tables
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+
+### Obtener mesas ocupadas (GET /api/tables/occupied)
+GET {{baseAddress}}/api/tables/occupied
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+
+### ==================== ORDERS ====================
+
+### Obtener pedidos pendientes (GET /api/orders/pending)
+GET {{baseAddress}}/api/orders/pending
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+
+### Obtener ventas del día (GET /api/orders/daily-sales)
+GET {{baseAddress}}/api/orders/daily-sales
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
