@@ -1,8 +1,8 @@
 using Restaurant.Shared.Enums;
 
-namespace Restaurant.Shared.Responses;
+namespace Restaurant.Shared.DTOs.Users;
 
-public record UserResponse(
+public record UserResponseDto(
     uint UserId, 
     string FullName, 
     string Username, 

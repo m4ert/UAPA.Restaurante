@@ -5,8 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Restaurant.Shared.Requests;
-using Restaurant.Shared.Responses;
+using Restaurant.Shared.DTOs.Auth;
 using Restaurant.WebApi.Mappers;
 using Restaurant.WebApi.Persistence;
 
@@ -17,13 +16,13 @@ namespace Restaurant.WebApi.Controllers;
 public class AuthController(AppDbContext context, IConfiguration config) : ControllerBase
 {
     [HttpPost("login")]
-    public async Task<IActionResult> LoginAsync([FromBody] LoginRequest request, CancellationToken token)
+    public async Task<IActionResult> LoginAsync([FromBody] LoginRequestDto requestDto, CancellationToken token)
     {
         var user = await context.Users
             .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Username == request.Username && u.IsActive, token);
+            .FirstOrDefaultAsync(u => u.Username == requestDto.Username && u.IsActive, token);
 
-        if (user is null || !UserMapper.VerifyPassword(user, request.Password))
+        if (user is null || !UserMapper.VerifyPassword(user, requestDto.Password))
             return Unauthorized(new { message = "Invalid credentials." });
 
         var jwtSection = config.GetSection("Jwt");
@@ -47,7 +46,7 @@ public class AuthController(AppDbContext context, IConfiguration config) : Contr
         var handler = new JwtSecurityTokenHandler();
         var jwt = handler.WriteToken(handler.CreateToken(tokenDescriptor));
 
-        return Ok(new AuthResponse(jwt, expiresAt, UserMapper.ToResponse(user)));
+        return Ok(new AuthResponseDto(jwt, expiresAt, UserMapper.ToResponse(user)));
     }
 
     // Stateless logout: client discards the token. Returns 200 to acknowledge the intent.

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Restaurant.Shared.Requests;
+using Restaurant.Shared.DTOs.Users;
 using Restaurant.WebApi.Mappers;
 using Restaurant.WebApi.Persistence;
 
@@ -33,15 +33,15 @@ public class UserController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateAsync([FromBody] CreateUserRequest request, CancellationToken token)
+    public async Task<IActionResult> CreateAsync([FromBody] CreateUserRequestDto requestDto, CancellationToken token)
     {
         bool usernameExists = await context.Users
-            .AnyAsync(u => u.Username == request.Username, token);
+            .AnyAsync(u => u.Username == requestDto.Username, token);
 
         if (usernameExists)
             return Conflict(new { message = "Username already taken." });
 
-        var entity = UserMapper.ToEntity(request);
+        var entity = UserMapper.ToEntity(requestDto);
         context.Users.Add(entity);
         await context.SaveChangesAsync(token);
 
@@ -49,7 +49,7 @@ public class UserController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id:long}")]
-    public async Task<IActionResult> UpdateAsync(long id, [FromBody] UpdateUserRequest request, CancellationToken token)
+    public async Task<IActionResult> UpdateAsync(long id, [FromBody] UpdateUserRequestDto requestDto, CancellationToken token)
     {
         var entity = await context.Users
             .FirstOrDefaultAsync(u => u.UserId == (uint)id, token);
@@ -58,12 +58,12 @@ public class UserController(AppDbContext context) : ControllerBase
             return NotFound();
 
         bool usernameConflict = await context.Users
-            .AnyAsync(u => u.Username == request.Username && u.UserId != (uint)id, token);
+            .AnyAsync(u => u.Username == requestDto.Username && u.UserId != (uint)id, token);
 
         if (usernameConflict)
             return Conflict(new { message = "Username already taken." });
 
-        UserMapper.ApplyUpdate(entity, request);
+        UserMapper.ApplyUpdate(entity, requestDto);
         await context.SaveChangesAsync(token);
 
         return Ok(UserMapper.ToResponse(entity));
