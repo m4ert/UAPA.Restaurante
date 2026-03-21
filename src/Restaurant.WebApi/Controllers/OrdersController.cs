@@ -14,7 +14,7 @@ public class OrdersController : ControllerBase
         _orderService = orderService;
     }
 
-    // GET /api/orders/pending
+    // /orders/pending
     [HttpGet("pending")]
     public async Task<IActionResult> GetPendingOrders()
     {
@@ -22,7 +22,7 @@ public class OrdersController : ControllerBase
         return Ok(orders);
     }
 
-    // GET /api/orders/daily-sales
+    // /orders/daily-sales
     [HttpGet("daily-sales")]
     public async Task<IActionResult> GetDailySales()
     {

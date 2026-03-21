@@ -14,7 +14,7 @@ public class TablesController : ControllerBase
         _tableService = tableService;
     }
 
-    // GET /api/tables
+    // tables
     [HttpGet]
     public async Task<IActionResult> GetAllTables()
     {
@@ -22,7 +22,7 @@ public class TablesController : ControllerBase
         return Ok(tables);
     }
 
-    // GET /api/tables/occupied
+    //tables/occupied
     [HttpGet("occupied")]
     public async Task<IActionResult> GetOccupiedTables()
     {
