@@ -102,3 +102,99 @@ Accept: application/json
 Authorization: Bearer {{token}}
 
 ###
+### ==================== CATEGORIES ====================
+
+### Obtener todas las categorías (GET /category)
+GET {{baseAddress}}/category
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+@categoryId = 1
+
+### Obtener categoría por ID (GET /category/{id})
+GET {{baseAddress}}/category/{{categoryId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+### Buscar categorías por nombre (GET /category/search)
+GET {{baseAddress}}/category/search?name=Arroz
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+### Crear categoría (POST /category)
+POST {{baseAddress}}/category
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "code": "ARR",
+  "name": "Arroz"
+}
+
+###
+### Actualizar categoría (PUT /category/{id})
+PUT {{baseAddress}}/category/{{categoryId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "code": "ARR-NEW",
+  "name": "Arroz Especial"
+}
+
+###
+### Eliminar categoría (DELETE /category/{id})
+DELETE {{baseAddress}}/category/{{categoryId}}
+Authorization: Bearer {{token}}
+
+###
+### ==================== PRODUCTS ====================
+
+### Obtener todos los productos (GET /product)
+GET {{baseAddress}}/product
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+@productId = 1
+
+### Obtener producto por ID (GET /product/{id})
+GET {{baseAddress}}/product/{{productId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+### Crear producto (POST /product)
+POST {{baseAddress}}/product
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "code": "A-CH-01",
+  "name": "Arroz con Pollo",
+  "stock": 50,
+  "price": 250.50,
+  "categoryId": 1
+}
+
+###
+### Actualizar producto (PUT /product/{id})
+PUT {{baseAddress}}/product/{{productId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "code": "A-CH-01",
+  "name": "Arroz con Pollo Grande",
+  "stock": 45,
+  "price": 275.00,
+  "categoryId": 1
+}
+
+###
+### Eliminar producto (DELETE /product/{id})
+DELETE {{baseAddress}}/product/{{productId}}
+Authorization: Bearer {{token}}
