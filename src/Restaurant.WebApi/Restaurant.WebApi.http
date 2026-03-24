@@ -198,3 +198,24 @@ Authorization: Bearer {{token}}
 ### Eliminar producto (DELETE /product/{id})
 DELETE {{baseAddress}}/product/{{productId}}
 Authorization: Bearer {{token}}
+
+### ==================== ORDERS (nuevos) ====================
+
+### Obtener pre-cuenta de una mesa (GET /api/orders/pre-cuenta/{tableId})
+GET {{baseAddress}}/api/orders/pre-cuenta/1
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+
+### Enviar pedido a la cocina (PUT /api/orders/{orderId}/send-to-kitchen)
+PUT {{baseAddress}}/api/orders/1/send-to-kitchen
+Authorization: Bearer {{token}}
+
+###
+
+### Facturar cuenta (PUT /api/orders/{orderId}/facturar)
+PUT {{baseAddress}}/api/orders/1/facturar
+Authorization: Bearer {{token}}
+
+###

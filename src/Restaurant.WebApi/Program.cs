@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Restaurant.WebApi.Persistence;
+using Restaurant.WebApi.Services;
+using Restaurant.WebApi.Services.Interfaces;
 
 namespace Restaurant.WebApi;
 
@@ -14,7 +16,7 @@ public class Program
 
         builder.AddNpgsqlDbContext<AppDbContext>("prg3", settings =>
         {
-            settings.DisableRetry = true; // Retry handled by Resiliency
+            settings.DisableRetry = true;
         });
 
         var jwtSection = builder.Configuration.GetSection("Jwt");
@@ -39,9 +41,13 @@ public class Program
         builder.Services.AddAuthorization();
         builder.Services.AddControllers(options =>
         {
-            options.SuppressAsyncSuffixInActionNames = false;  
+            options.SuppressAsyncSuffixInActionNames = false;
         });
         builder.Services.AddOpenApi();
+
+        builder.Services.AddScoped<ITableService, TableService>();
+        builder.Services.AddScoped<IOrderService, OrderService>();
+        builder.Services.AddScoped<INotificationService, NotificationService>();
 
         var app = builder.Build();
 
