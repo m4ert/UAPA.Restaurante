@@ -46,7 +46,7 @@ public class NotificationService : INotificationService
 
         // Productos sin stock
         var outOfStock = await _context.Products
-            .Where(p => p.Quantity == 0)
+            .Where(p => p.Stock == 0)
             .CountAsync();
 
         if (outOfStock > 0)
