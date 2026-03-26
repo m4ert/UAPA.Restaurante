@@ -1,18 +1,21 @@
-using Restaurant.Client.Vistas;
+﻿using System;
+using System.Windows.Forms;
+using System.Globalization;
+using System.Threading;
 
-namespace Restaurant.Client
+namespace Sistemarestaurante
 {
     internal static class Program
     {
-        /// <summary>
-        ///  The main entry point for the application.
-        /// </summary>
         [STAThread]
         static void Main()
         {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
-            ApplicationConfiguration.Initialize();
+            // 🔥 FORZAR ESPAÑOL EN TODA LA APP
+            Thread.CurrentThread.CurrentCulture = new CultureInfo("es-ES");
+            Thread.CurrentThread.CurrentUICulture = new CultureInfo("es-ES");
+
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new Form1());
         }
     }
