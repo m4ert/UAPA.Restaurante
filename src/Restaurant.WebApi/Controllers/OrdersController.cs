@@ -14,7 +14,7 @@ public class OrdersController : ControllerBase
         _orderService = orderService;
     }
 
-    // GET /api/orders/pending
+    // pending
     [HttpGet("pending")]
     public async Task<IActionResult> GetPendingOrders()
     {
@@ -22,7 +22,7 @@ public class OrdersController : ControllerBase
         return Ok(orders);
     }
 
-    // GET /api/orders/daily-sales
+    // daily-sales
     [HttpGet("daily-sales")]
     public async Task<IActionResult> GetDailySales()
     {
@@ -30,7 +30,7 @@ public class OrdersController : ControllerBase
         return Ok(sales);
     }
 
-    // GET /api/orders/pre-cuenta/{tableId}
+    // pre-cuenta/{tableId}
     [HttpGet("pre-cuenta/{tableId}")]
     public async Task<IActionResult> GetPreCuenta(uint tableId)
     {
@@ -39,7 +39,7 @@ public class OrdersController : ControllerBase
         return Ok(preCuenta);
     }
 
-    // PUT /api/orders/{orderId}/send-to-kitchen
+   
     [HttpPut("{orderId}/send-to-kitchen")]
     public async Task<IActionResult> SendToKitchen(uint orderId)
     {
@@ -48,7 +48,7 @@ public class OrdersController : ControllerBase
         return Ok(new { message = "Pedido enviado a cocina exitosamente." });
     }
 
-    // PUT /api/orders/{orderId}/facturar
+    // {orderId}/facturar
     [HttpPut("{orderId}/facturar")]
     public async Task<IActionResult> Facturar(uint orderId)
     {
