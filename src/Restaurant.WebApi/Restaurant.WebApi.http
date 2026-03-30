@@ -1,0 +1,221 @@
+@baseAddress = http://localhost:5049
+@token = <your_jwt_token_here>
+
+### ==================== AUTH ====================
+
+### Login (POST /auth/login)
+POST {{baseAddress}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "Password123"
+}
+
+###
+
+### Logout (POST /auth/logout) [Requiere token]
+POST {{baseAddress}}/auth/logout
+Authorization: Bearer {{token}}
+
+###
+
+### ==================== USERS ====================
+
+### Obtener todos los usuarios (GET /user)
+GET {{baseAddress}}/user
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+
+### Obtener usuario por ID (GET /user/{id})
+GET {{baseAddress}}/user/1
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+
+### Crear usuario (POST /user)
+POST {{baseAddress}}/user
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "fullName": "Administrador",
+  "username": "admin",
+  "password": "Password123",
+  "role": 1
+}
+
+###
+
+### Actualizar usuario (PUT /user/{id})
+PUT {{baseAddress}}/user/1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "fullName": "John Doe Updated",
+  "username": "johndoe_updated",
+  "password": null,
+  "role": 0,
+  "isActive": true
+}
+
+###
+
+### Eliminar usuario (DELETE /user/{id})
+DELETE {{baseAddress}}/user/1
+Authorization: Bearer {{token}}
+
+###
+
+### ==================== TABLES ====================
+
+### Obtener todas las mesas (GET /api/tables)
+GET {{baseAddress}}/api/tables
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+
+### Obtener mesas ocupadas (GET /api/tables/occupied)
+GET {{baseAddress}}/api/tables/occupied
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+
+### ==================== ORDERS ====================
+
+### Obtener pedidos pendientes (GET /api/orders/pending)
+GET {{baseAddress}}/api/orders/pending
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+
+### Obtener ventas del día (GET /api/orders/daily-sales)
+GET {{baseAddress}}/api/orders/daily-sales
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+### ==================== CATEGORIES ====================
+
+### Obtener todas las categorías (GET /category)
+GET {{baseAddress}}/category
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+@categoryId = 1
+
+### Obtener categoría por ID (GET /category/{id})
+GET {{baseAddress}}/category/{{categoryId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+### Buscar categorías por nombre (GET /category/search)
+GET {{baseAddress}}/category/search?name=Arroz
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+### Crear categoría (POST /category)
+POST {{baseAddress}}/category
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "code": "ARR",
+  "name": "Arroz"
+}
+
+###
+### Actualizar categoría (PUT /category/{id})
+PUT {{baseAddress}}/category/{{categoryId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "code": "ARR-NEW",
+  "name": "Arroz Especial"
+}
+
+###
+### Eliminar categoría (DELETE /category/{id})
+DELETE {{baseAddress}}/category/{{categoryId}}
+Authorization: Bearer {{token}}
+
+###
+### ==================== PRODUCTS ====================
+
+### Obtener todos los productos (GET /product)
+GET {{baseAddress}}/product
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+@productId = 1
+
+### Obtener producto por ID (GET /product/{id})
+GET {{baseAddress}}/product/{{productId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+### Crear producto (POST /product)
+POST {{baseAddress}}/product
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "code": "A-CH-01",
+  "name": "Arroz con Pollo",
+  "stock": 50,
+  "price": 250.50,
+  "categoryId": 1
+}
+
+###
+### Actualizar producto (PUT /product/{id})
+PUT {{baseAddress}}/product/{{productId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "code": "A-CH-01",
+  "name": "Arroz con Pollo Grande",
+  "stock": 45,
+  "price": 275.00,
+  "categoryId": 1
+}
+
+###
+### Eliminar producto (DELETE /product/{id})
+DELETE {{baseAddress}}/product/{{productId}}
+Authorization: Bearer {{token}}
+
+### ==================== ORDERS (nuevos) ====================
+
+### Obtener pre-cuenta de una mesa (GET /api/orders/pre-cuenta/{tableId})
+GET {{baseAddress}}/api/orders/pre-cuenta/1
+Accept: application/json
+Authorization: Bearer {{token}}
+
+###
+
+### Enviar pedido a la cocina (PUT /api/orders/{orderId}/send-to-kitchen)
+PUT {{baseAddress}}/api/orders/1/send-to-kitchen
+Authorization: Bearer {{token}}
+
+###
+
+### Facturar cuenta (PUT /api/orders/{orderId}/facturar)
+PUT {{baseAddress}}/api/orders/1/facturar
+Authorization: Bearer {{token}}
+
+###

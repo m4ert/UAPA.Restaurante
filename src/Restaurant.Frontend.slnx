@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Restaurant.Shared\Restaurant.Shared.csproj" />
+  <Project Path="Restaurant.Client/Restaurant.Client.csproj" />
+</Solution>
