@@ -1,3 +1,5 @@
 <Solution>
+  <Project Path="../Restaurante.Shared/Restaurante.Shared.csproj" Id="686ab48d-751e-44a3-a29b-160ee85900ae" />
+  <Project Path="../Restaurante.WebApi/Restaurante.WebApi.csproj" Id="6132ee34-83de-48b8-b069-545b9010b6a8" />
   <Project Path="SistemaRestaurante.csproj" Id="d5eaa46f-f886-4727-8a76-d3f99e270340" />
 </Solution>

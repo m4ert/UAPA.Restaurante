@@ -57,6 +57,7 @@
     <Compile Include="ReportesForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Services\ApiService.cs" />
     <Compile Include="VentasForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -84,6 +85,12 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Restaurante.Shared\Restaurante.Shared.csproj">
+      <Project>{686ab48d-751e-44a3-a29b-160ee85900ae}</Project>
+      <Name>Restaurante.Shared</Name>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

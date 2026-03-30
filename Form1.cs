@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
+using SistemaRestaurante.Services; // 🔥 IMPORTANTE
 
 namespace Sistemarestaurante
 {
@@ -10,6 +11,29 @@ namespace Sistemarestaurante
         {
             InitializeComponent();
             CrearUI();
+
+            // 🔥 LLAMAR A LA API AL INICIAR
+            CargarProductos();
+        }
+
+        // 🔥 MÉTODO QUE LLAMA LA API
+        private async void CargarProductos()
+        {
+            try
+            {
+                ApiService api = new ApiService();
+
+                var productos = await api.ObtenerProductos();
+
+                foreach (var p in productos)
+                {
+                    MessageBox.Show($"{p.Nombre} - {p.Precio}");
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al conectar con la API: " + ex.Message);
+            }
         }
 
         private void CrearUI()
@@ -40,7 +64,6 @@ namespace Sistemarestaurante
                 btn.BackColor = Color.FromArgb(0, 102, 204);
                 btn.FlatAppearance.BorderSize = 0;
 
-                // 🔥 BOTÓN VENTAS
                 if (item == "Ventas")
                 {
                     btn.Click += (s, e) =>
@@ -50,7 +73,6 @@ namespace Sistemarestaurante
                     };
                 }
 
-                // 🔥 BOTÓN REPORTES (FORZADO A FUNCIONAR)
                 if (item == "Reportes")
                 {
                     btn.Click += (s, e) =>
@@ -65,7 +87,7 @@ namespace Sistemarestaurante
                 top += 50;
             }
 
-            // 🔥 BOTÓN EXTRA DE PRUEBA (IMPORTANTE)
+            // BOTÓN PRUEBA
             Button prueba = new Button();
             prueba.Text = "ABRIR REPORTES (PRUEBA)";
             prueba.Size = new Size(250, 50);
@@ -102,6 +124,13 @@ namespace Sistemarestaurante
             Button actualizar = new Button();
             actualizar.Text = "Actualizar";
             actualizar.Location = new Point(850, 15);
+
+            // 🔥 BOTÓN PARA VOLVER A CARGAR PRODUCTOS
+            actualizar.Click += (s, e) =>
+            {
+                CargarProductos();
+            };
+
             topbar.Controls.Add(actualizar);
 
             // TARJETAS
