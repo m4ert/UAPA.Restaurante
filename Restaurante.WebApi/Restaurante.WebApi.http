@@ -1,0 +1,6 @@
+@Restaurante.WebApi_HostAddress = http://localhost:5231
+
+GET {{Restaurante.WebApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
