@@ -219,3 +219,10 @@ PUT {{baseAddress}}/api/orders/1/facturar
 Authorization: Bearer {{token}}
 
 ###
+
+### ==================== REPORTS ====================
+
+### Obtener reporte financiero (GET /api/financialreport)
+GET {{baseAddress}}/api/financialreport?fechaInicio=2024-01-01&fechaFin=2024-12-31
+Accept: application/json
+Authorization: Bearer {{token}}
