@@ -10,7 +10,7 @@ namespace Restaurant.WebApi;
 
 public class Program
 {
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
 
@@ -64,8 +64,9 @@ public class Program
         {
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             context.Database.Migrate();
+            await DbInitializer.SeedAsync(context);
         }
 
-        app.Run();
+        await app.RunAsync();
     }
 }
