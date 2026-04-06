@@ -66,6 +66,22 @@ public partial class Form1 : Form
             btn.BackColor = Color.FromArgb(0, 102, 204);
             btn.FlatAppearance.BorderSize = 0;
 
+            if (item == "Inventario")
+            {
+                btn.Click += (s, e) =>
+                {
+                    new Restaurant.Client.Features.Products.InventarioForm(_apiService).ShowDialog();
+                };
+            }
+
+            if (item == "Usuarios")
+            {
+                btn.Click += (s, e) =>
+                {
+                    new Restaurant.Client.Features.Users.UsuariosForm(_apiService).ShowDialog();
+                };
+            }
+
             if (item == "Ventas")
             {
                 btn.Click += (s, e) =>

@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Restaurant.Client.Features.Main;
+using Restaurant.Client.Features.Auth;
 using Restaurant.Client.Services;
 using System.Globalization;
 
@@ -26,14 +27,21 @@ internal static class Program
                     client.BaseAddress = new Uri("https://localhost:7045/"); // Standard WebApi port or Aspire proxy
                 });
 
+                services.AddTransient<LoginForm>();
                 services.AddTransient<Form1>();
+                services.AddTransient<Restaurant.Client.Features.Users.UsuariosForm>();
+                services.AddTransient<Restaurant.Client.Features.Products.InventarioForm>();
             })
             .Build();
 
         using var scope = host.Services.CreateScope();
         var services = scope.ServiceProvider;
-        var mainForm = services.GetRequiredService<Form1>();
 
-        Application.Run(mainForm);
+        var loginForm = services.GetRequiredService<LoginForm>();
+        if (loginForm.ShowDialog() == DialogResult.OK)
+        {
+            var mainForm = services.GetRequiredService<Form1>();
+            Application.Run(mainForm);
+        }
     }
 }
