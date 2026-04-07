@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Restaurant.Shared.DTOs.Users;
 using Restaurant.Shared.Enums;
+using Restaurant.WebApi.Mappers;
 using Restaurant.WebApi.Persistence.Entities;
 
 namespace Restaurant.WebApi.Persistence;
@@ -13,13 +15,31 @@ public static class DbInitializer
 
         var random = new Random();
 
-        // 1. Seed Users
-        var users = new List<UserEntity>
+        var seedUsers = new List<CreateUserRequestDto>()
         {
-            new() { FullName = "System Admin", Username = "admin", Password = "password123", Role = UserRole.Administrator, IsActive = true },
-            new() { FullName = "John Waiter", Username = "waiter", Password = "password123", Role = UserRole.Server, IsActive = true },
-            new() { FullName = "Jane Cashier", Username = "cashier", Password = "password123", Role = UserRole.Cashier, IsActive = true }
+            new(
+                "System Admin",
+                "admin", 
+                "password123", 
+                UserRole.Administrator
+            ),
+            new(
+                "John Waiter",
+                "waiter", 
+                "password123", 
+                UserRole.Server
+            ),
+            new(
+                "Jane Cashier",
+                "cashier", 
+                "password123", 
+                UserRole.Cashier
+            ),
         };
+        // 1. Seed Users
+        var users = seedUsers
+            .Select(UserMapper.ToEntity)
+            .ToList();
         context.Users.AddRange(users);
         await context.SaveChangesAsync();
 

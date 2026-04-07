@@ -24,7 +24,15 @@ internal static class Program
             {
                 services.AddHttpClient<IApiService, ApiService>(client =>
                 {
-                    client.BaseAddress = new Uri("https://localhost:7045/"); // Standard WebApi port or Aspire proxy
+                    client.BaseAddress = new Uri("http://localhost:5049/"); // Standard WebApi port or Aspire proxy
+                })
+                .ConfigurePrimaryHttpMessageHandler(() =>
+                {
+                    return new HttpClientHandler
+                    {
+                        ServerCertificateCustomValidationCallback = 
+                            HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+                    };
                 });
 
                 services.AddTransient<LoginForm>();
