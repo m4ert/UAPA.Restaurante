@@ -9,8 +9,9 @@ namespace Restaurant.Client.Features.Main;
 
 public partial class Form1 : Form
 {
-    private readonly IApiService _apiService;
-    private readonly SessionContext _session;
+    private readonly IApiService      _apiService;
+    private readonly SessionContext   _session;
+    private readonly PdfReportService _pdfService;
 
     // Labels de las tarjetas del dashboard (se actualizan tras llamadas a la API)
     private Label _lblMesasValor;
@@ -21,10 +22,11 @@ public partial class Form1 : Form
     // Label de usuario en la topbar
     private Label _lblUsuario;
 
-    public Form1(IApiService apiService, SessionContext session)
+    public Form1(IApiService apiService, SessionContext session, PdfReportService pdfService)
     {
         _apiService = apiService;
         _session    = session;
+        _pdfService = pdfService;
         InitializeComponent();
         CrearUI();
 
@@ -95,7 +97,7 @@ public partial class Form1 : Form
             if (item == "Inventario")
             {
                 btn.Click += (s, e) =>
-                    new Restaurant.Client.Features.Products.InventarioForm(_apiService).ShowDialog();
+                    new Restaurant.Client.Features.Products.InventarioForm(_apiService, _pdfService).ShowDialog();
             }
 
             if (item == "Usuarios")
@@ -109,7 +111,7 @@ public partial class Form1 : Form
                 btn.Click += (s, e) =>
                 {
                     // Pasar el servicio inyectado y la sesión activa
-                    new VentasForm(_apiService, _session).ShowDialog();
+                    new VentasForm(_apiService, _session, _pdfService).ShowDialog();
 
                     // Refrescar dashboard al volver (pudo haber nuevas ventas)
                     CargarDashboard();
@@ -119,7 +121,7 @@ public partial class Form1 : Form
             if (item == "Reportes")
             {
                 btn.Click += (s, e) =>
-                    new ReportesForm(_apiService, _session).ShowDialog();
+                    new ReportesForm(_apiService, _session, _pdfService).ShowDialog();
             }
 
             sidebar.Controls.Add(btn);

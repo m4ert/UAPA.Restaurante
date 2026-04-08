@@ -38,6 +38,9 @@ internal static class Program
                 // Sesión compartida durante toda la vida de la aplicación
                 services.AddSingleton<SessionContext>();
 
+                // Servicio de generación de PDFs (centralizado)
+                services.AddSingleton<PdfReportService>();
+
                 // Formularios registrados en DI para recibir sus dependencias
                 services.AddTransient<LoginForm>();
                 services.AddTransient<Form1>();

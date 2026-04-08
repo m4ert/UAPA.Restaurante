@@ -10,8 +10,9 @@ namespace Restaurant.Client.Features.Sales;
 
 public class VentasForm : Form
 {
-    private readonly IApiService    _apiService;
-    private readonly SessionContext _session;
+    private readonly IApiService      _apiService;
+    private readonly SessionContext   _session;
+    private readonly PdfReportService _pdfService;
 
     // ── Estado de selección ──────────────────────────────────────────────────
     /// <summary>Mesa actualmente seleccionada por el usuario.</summary>
@@ -42,10 +43,11 @@ public class VentasForm : Form
 
     // ── Constructor ──────────────────────────────────────────────────────────
 
-    public VentasForm(IApiService apiService, SessionContext session)
+    public VentasForm(IApiService apiService, SessionContext session, PdfReportService pdfService)
     {
         _apiService = apiService;
         _session    = session;
+        _pdfService = pdfService;
 
         this.Text      = "Ventas — Comanda";
         this.Size      = new Size(1200, 700);
@@ -514,6 +516,25 @@ public class VentasForm : Form
                 $"TOTAL    : RD$ {preCuenta.Total:N2}";
 
             MessageBox.Show(resumen, "Pre-Cuenta", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+            // Ofrecer generación de PDF
+            var genPdf = MessageBox.Show(
+                "¿Desea generar e imprimir la pre-cuenta en PDF?",
+                "Generar PDF", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+            if (genPdf == DialogResult.Yes)
+            {
+                try
+                {
+                    string ruta = _pdfService.GenerarTicketVentas(preCuenta, esFactura: false);
+                    PdfReportService.AbrirPdf(ruta);
+                }
+                catch (Exception pdfEx)
+                {
+                    MessageBox.Show("El PDF se generó pero no se pudo abrir: " + pdfEx.Message,
+                        "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -661,6 +682,9 @@ public class VentasForm : Form
         if (confirm != DialogResult.Yes) return;
 
         _btnFacturar.Enabled = false;
+        // Obtener datos completos del pedido para el PDF ANTES de facturar
+        var preCuentaParaPdf = await _apiService.GetPreCuentaAsync(_mesaSeleccionada.Id);
+
         try
         {
             bool ok = await _apiService.FacturarAsync(_pedidoActivoId.Value);
@@ -672,8 +696,25 @@ public class VentasForm : Form
                 return;
             }
 
-            MessageBox.Show($"Factura generada para mesa {_mesaSeleccionada.Name}.", "Facturado",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            // Generar PDF de factura automáticamente
+            if (preCuentaParaPdf != null)
+            {
+                try
+                {
+                    string rutaPdf = _pdfService.GenerarTicketVentas(preCuentaParaPdf, esFactura: true);
+                    PdfReportService.AbrirPdf(rutaPdf);
+                }
+                catch (Exception pdfEx)
+                {
+                    MessageBox.Show("Factura registrada, pero el PDF no pudo generarse: " + pdfEx.Message,
+                        "Aviso PDF", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            else
+            {
+                MessageBox.Show($"Factura generada para mesa {_mesaSeleccionada.Name}.", "Facturado",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
 
             // Liberar la mesa visualmente
             ActualizarColorMesa(_btnMesaActiva!, ocupada: false);
@@ -683,7 +724,7 @@ public class VentasForm : Form
             _mesaSeleccionada = null;
             _btnMesaActiva    = null;
             _pedidoActivoId   = null;
-            _lblMesaInfo.Text = "← Seleccione una mesa para comenzar";
+            _lblMesaInfo.Text = "Seleccione una mesa para comenzar";
 
             ActualizarBotones();
         }
