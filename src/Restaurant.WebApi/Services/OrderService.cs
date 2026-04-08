@@ -1,7 +1,8 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Restaurant.Shared.DTOs.Orders;
 using Restaurant.Shared.Enums;
 using Restaurant.WebApi.Persistence;
+using Restaurant.WebApi.Persistence.Entities;
 using Restaurant.WebApi.Services.Interfaces;
 
 namespace Restaurant.WebApi.Services;
@@ -13,6 +14,69 @@ public class OrderService : IOrderService
     public OrderService(AppDbContext context)
     {
         _context = context;
+    }
+
+    public async Task<OrderResponseDto?> CreateOrderAsync(CreateOrderRequestDto request)
+    {
+        // Validate table exists
+        var table = await _context.Tables.FindAsync(request.TableId);
+        if (table == null) return null;
+
+        // Validate all products exist and build details
+        var details = new List<OrderDetailEntity>();
+        double totalAmount = 0;
+
+        foreach (var item in request.Details)
+        {
+            var product = await _context.Products.FindAsync(item.ProductId);
+            if (product == null) return null;
+
+            var subTotal = item.Price * item.Quantity;
+            totalAmount += (double)subTotal;
+
+            details.Add(new OrderDetailEntity
+            {
+                ProductId = item.ProductId,
+                Quantity  = item.Quantity,
+                Price     = item.Price,
+                SubTotal  = subTotal
+            });
+        }
+
+        // Create order
+        var order = new OrderEntity
+        {
+            TableId       = request.TableId,
+            UserId        = request.UserId,
+            TotalAmount   = totalAmount,
+            Status        = OrderStatus.Pending,
+            PaymentStatus = PaymentStatus.Pending,
+            Stamp         = DateTimeOffset.UtcNow,
+            OrderDetails  = details
+        };
+
+        // Mark table as occupied
+        table.Status = TableStatus.Occupied;
+
+        _context.Orders.Add(order);
+        await _context.SaveChangesAsync();
+
+        // Reload navigation properties for the response
+        await _context.Entry(order).Reference(o => o.Table).LoadAsync();
+        await _context.Entry(order).Reference(o => o.User).LoadAsync();
+
+        return new OrderResponseDto
+        {
+            Id            = order.Id,
+            TableId       = order.TableId,
+            TableName     = order.Table.Name,
+            UserId        = order.UserId,
+            UserFullName  = order.User.FullName,
+            TotalAmount   = order.TotalAmount,
+            Status        = order.Status.ToString(),
+            PaymentStatus = order.PaymentStatus.ToString(),
+            Stamp         = order.Stamp
+        };
     }
 
     public async Task<List<PendingOrderResponseDto>> GetPendingOrdersAsync()

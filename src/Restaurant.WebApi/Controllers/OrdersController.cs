@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using Restaurant.Shared.DTOs.Orders;
 using Restaurant.WebApi.Services.Interfaces;
 
 namespace Restaurant.WebApi.Controllers;
@@ -14,7 +15,21 @@ public class OrdersController : ControllerBase
         _orderService = orderService;
     }
 
-    // pending
+    // POST api/orders — crear nueva orden
+    [HttpPost]
+    public async Task<IActionResult> CreateOrder([FromBody] CreateOrderRequestDto request)
+    {
+        if (request.Details == null || request.Details.Count == 0)
+            return BadRequest("La orden debe tener al menos un producto.");
+
+        var result = await _orderService.CreateOrderAsync(request);
+        if (result == null)
+            return BadRequest("No se pudo crear la orden. Verifique la mesa y los productos.");
+
+        return CreatedAtAction(nameof(GetPendingOrders), new { }, result);
+    }
+
+    // GET api/orders/pending
     [HttpGet("pending")]
     public async Task<IActionResult> GetPendingOrders()
     {

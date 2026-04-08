@@ -32,6 +32,17 @@ public class ProductController(AppDbContext context) : ControllerBase
         return product is null ? NotFound() : Ok(ProductMapper.ToResponse(product));
     }
 
+    [HttpGet("by-code/{code}")]
+    public async Task<IActionResult> GetByCodeAsync(string code, CancellationToken token)
+    {
+        var product = await context.Products
+            .AsNoTracking()
+            .Include(p => p.Category)
+            .FirstOrDefaultAsync(p => p.Code == code, token);
+
+        return product is null ? NotFound() : Ok(ProductMapper.ToResponse(product));
+    }
+
     [HttpPost]
     public async Task<IActionResult> CreateAsync([FromBody] CreateProductRequestDto requestDto, CancellationToken token)
     {

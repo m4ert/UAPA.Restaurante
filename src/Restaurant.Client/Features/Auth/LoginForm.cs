@@ -8,13 +8,15 @@ namespace Restaurant.Client.Features.Auth;
 public class LoginForm : Form
 {
     private readonly IApiService _apiService;
+    private readonly SessionContext _session;
     private TextBox txtUsername;
     private TextBox txtPassword;
     private Button btnLogin;
 
-    public LoginForm(IApiService apiService)
+    public LoginForm(IApiService apiService, SessionContext session)
     {
         _apiService = apiService;
+        _session    = session;
         InitializeComponent();
     }
 
@@ -65,11 +67,13 @@ public class LoginForm : Form
         btnLogin.Enabled = false;
         try
         {
-            var request = new LoginRequestDto(txtUsername.Text, txtPassword.Text);
+            var request  = new LoginRequestDto(txtUsername.Text, txtPassword.Text);
             var response = await _apiService.LoginAsync(request);
 
             if (response != null)
             {
+                // Guardar sesión para uso en toda la aplicación
+                _session.SetSession(response);
                 this.DialogResult = DialogResult.OK;
                 this.Close();
             }
