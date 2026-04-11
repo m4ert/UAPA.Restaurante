@@ -4,6 +4,10 @@ using System.Windows.Forms;
 using Restaurant.Client.Services;
 using Restaurant.Client.Features.Sales;
 using Restaurant.Client.Features.Admin;
+using Restaurant.Client.Features.Kitchen;
+using Restaurant.Client.Features.Products;
+using Restaurant.Shared.DTOs.Notifications;
+using Restaurant.Shared.Enums;
 
 namespace Restaurant.Client.Features.Main;
 
@@ -13,14 +17,16 @@ public partial class Form1 : Form
     private readonly SessionContext   _session;
     private readonly PdfReportService _pdfService;
 
-    // Labels de las tarjetas del dashboard (se actualizan tras llamadas a la API)
-    private Label _lblMesasValor;
-    private Label _lblMesasSub;
-    private Label _lblPedidosValor;
-    private Label _lblVentasValor;
+    // Dashboard labels (updated after API calls)
+    private Label _lblMesasValor   = null!;
+    private Label _lblMesasSub     = null!;
+    private Label _lblPedidosValor = null!;
+    private Label _lblVentasValor  = null!;
 
-    // Label de usuario en la topbar
-    private Label _lblUsuario;
+    // Notification panel
+    private FlowLayoutPanel _pnlNotificaciones = null!;
+
+    private Label _lblUsuario = null!;
 
     public Form1(IApiService apiService, SessionContext session, PdfReportService pdfService)
     {
@@ -29,8 +35,6 @@ public partial class Form1 : Form
         _pdfService = pdfService;
         InitializeComponent();
         CrearUI();
-
-        // Cargar datos dinámicos al inicializar
         CargarDashboard();
     }
 
@@ -51,20 +55,73 @@ public partial class Form1 : Form
             _lblMesasSub.Text   = $"Ocupación: {pct:N0}%";
 
             // Pedidos pendientes
-            var pendientes     = await _apiService.GetPendingOrdersAsync();
+            var pendientes = await _apiService.GetPendingOrdersAsync();
             _lblPedidosValor.Text = pendientes.Count.ToString();
 
             // Ventas del día
-            var ventasTotal    = await _apiService.GetDailySalesTotalAsync();
+            var ventasTotal = await _apiService.GetDailySalesTotalAsync();
             _lblVentasValor.Text = $"RD$ {ventasTotal:N0}";
         }
         catch (Exception ex)
         {
             MessageBox.Show("Error cargando dashboard: " + ex.Message);
         }
+
+        await CargarNotificaciones();
     }
 
-    // ── Construcción de UI ────────────────────────────────────────────────────
+    private async System.Threading.Tasks.Task CargarNotificaciones()
+    {
+        try
+        {
+            var notificaciones = await _apiService.GetNotificationsAsync();
+            _pnlNotificaciones.Controls.Clear();
+
+            foreach (var n in notificaciones)
+            {
+                Color bg = n.Level switch
+                {
+                    NotificationLevel.Error   => Color.FromArgb(200, 50, 50),
+                    NotificationLevel.Warning => Color.FromArgb(200, 140, 0),
+                    NotificationLevel.Success => Color.FromArgb(40, 140, 60),
+                    _                         => Color.FromArgb(0, 100, 170)
+                };
+
+                string icon = n.Level switch
+                {
+                    NotificationLevel.Error   => "🔴",
+                    NotificationLevel.Warning => "⚠",
+                    NotificationLevel.Success => "✅",
+                    _                         => "ℹ"
+                };
+
+                Panel pill = new Panel
+                {
+                    BackColor = bg,
+                    Margin    = new Padding(0, 0, 0, 6),
+                    Padding   = new Padding(10, 6, 10, 6),
+                    AutoSize  = true
+                };
+
+                Label msg = new Label
+                {
+                    Text      = $"{icon}  {n.Message}",
+                    ForeColor = Color.White,
+                    AutoSize  = true
+                };
+
+                pill.Controls.Add(msg);
+                pill.Size = new Size(880, msg.PreferredHeight + 14);
+                _pnlNotificaciones.Controls.Add(pill);
+            }
+        }
+        catch
+        {
+            // Silently fail — notifications are non-critical
+        }
+    }
+
+    // ── UI Construction ───────────────────────────────────────────────────────
 
     private void CrearUI()
     {
@@ -72,178 +129,221 @@ public partial class Form1 : Form
         this.Size      = new Size(1200, 700);
         this.BackColor = Color.FromArgb(240, 240, 240);
 
-        // SIDEBAR
-        Panel sidebar = new Panel();
-        sidebar.BackColor = Color.FromArgb(0, 102, 204);
-        sidebar.Dock      = DockStyle.Left;
-        sidebar.Width     = 200;
-        this.Controls.Add(sidebar);
+        // ── SIDEBAR ────────────────────────────────────────────────────────────
+        Panel sidebar = new Panel
+        {
+            BackColor = Color.FromArgb(0, 102, 204),
+            Dock      = DockStyle.Left,
+            Width     = 200
+        };
 
-        string[] menu = { "Inicio", "Ventas", "Inventario", "Usuarios", "Reportes", "Configuración" };
+        // Role label at the top of sidebar
+        Label lblRol = new Label
+        {
+            Text      = $"Rol: {_session.UserRole}",
+            ForeColor = Color.FromArgb(180, 220, 255),
+            Location  = new Point(10, 10),
+            AutoSize  = true
+        };
+        sidebar.Controls.Add(lblRol);
+
+        // Menu items with role restrictions
+        var menuItems = new List<(string Text, UserRole[] AllowedRoles, Action OnClick)>
+        {
+            ("Inicio",        [UserRole.Administrator, UserRole.Cashier, UserRole.Server, UserRole.KitchenStaff],
+                              () => { }),
+            ("Ventas",        [UserRole.Administrator, UserRole.Cashier, UserRole.Server],
+                              AbrirVentas),
+            ("Inventario",    [UserRole.Administrator],
+                              AbrirInventario),
+            ("Cocina",        [UserRole.Administrator, UserRole.KitchenStaff],
+                              AbrirCocina),
+            ("Usuarios",      [UserRole.Administrator],
+                              AbrirUsuarios),
+            ("Reportes",      [UserRole.Administrator, UserRole.Cashier],
+                              AbrirReportes),
+            ("Configuración", [UserRole.Administrator],
+                              AbrirConfiguracion),
+        };
 
         int top = 80;
-
-        foreach (string item in menu)
+        foreach (var (text, allowedRoles, onClick) in menuItems)
         {
-            Button btn = new Button();
-            btn.Text                       = item;
-            btn.Size                       = new Size(180, 40);
-            btn.Location                   = new Point(10, top);
-            btn.FlatStyle                  = FlatStyle.Flat;
-            btn.ForeColor                  = Color.White;
-            btn.BackColor                  = Color.FromArgb(0, 102, 204);
-            btn.FlatAppearance.BorderSize  = 0;
+            bool hasAccess = _session.HasRole(allowedRoles);
 
-            if (item == "Inventario")
+            Button btn = new Button
             {
-                btn.Click += (s, e) =>
-                    new Restaurant.Client.Features.Products.InventarioForm(_apiService, _pdfService).ShowDialog();
-            }
+                Text                      = text,
+                Size                      = new Size(180, 40),
+                Location                  = new Point(10, top),
+                FlatStyle                 = FlatStyle.Flat,
+                ForeColor                 = hasAccess ? Color.White : Color.FromArgb(130, 180, 230),
+                BackColor                 = Color.FromArgb(0, 102, 204),
+                Enabled                   = hasAccess,
+                Tag                       = text
+            };
+            btn.FlatAppearance.BorderSize = 0;
 
-            if (item == "Usuarios")
+            if (hasAccess)
             {
-                btn.Click += (s, e) =>
-                    new Restaurant.Client.Features.Users.UsuariosForm(_apiService).ShowDialog();
-            }
-
-            if (item == "Ventas")
-            {
-                btn.Click += (s, e) =>
-                {
-                    // Pasar el servicio inyectado y la sesión activa
-                    new VentasForm(_apiService, _session, _pdfService).ShowDialog();
-
-                    // Refrescar dashboard al volver (pudo haber nuevas ventas)
-                    CargarDashboard();
-                };
-            }
-
-            if (item == "Reportes")
-            {
-                btn.Click += (s, e) =>
-                    new ReportesForm(_apiService, _session, _pdfService).ShowDialog();
+                var action = onClick; // capture for closure
+                btn.Click += (_, _) => action();
+                btn.MouseEnter += (_, _) => btn.BackColor = Color.FromArgb(0, 80, 170);
+                btn.MouseLeave += (_, _) => btn.BackColor = Color.FromArgb(0, 102, 204);
             }
 
             sidebar.Controls.Add(btn);
             top += 50;
         }
 
-        // TOPBAR
-        Panel topbar = new Panel();
-        topbar.BackColor = Color.White;
-        topbar.Location  = new Point(200, 0);
-        topbar.Size      = new Size(1000, 60);
+        this.Controls.Add(sidebar);
+
+        // ── TOPBAR ─────────────────────────────────────────────────────────────
+        Panel topbar = new Panel
+        {
+            BackColor = Color.White,
+            Location  = new Point(200, 0),
+            Size      = new Size(1000, 60)
+        };
         this.Controls.Add(topbar);
 
-        Label titulo = new Label();
-        titulo.Text     = "Panel Principal";
-        titulo.Font     = new Font("Segoe UI", 14, FontStyle.Bold);
-        titulo.Location = new Point(20, 15);
-        titulo.AutoSize = true;
+        Label titulo = new Label
+        {
+            Text     = "Panel Principal",
+            Font     = new Font("Segoe UI", 14, FontStyle.Bold),
+            Location = new Point(20, 15),
+            AutoSize = true
+        };
         topbar.Controls.Add(titulo);
 
-        // Usuario y fecha desde la sesión real
-        _lblUsuario = new Label();
-        _lblUsuario.Text     = $"Usuario: {_session.UserFullName} | {DateTime.Now:dd/MM/yyyy}";
-        _lblUsuario.Location = new Point(450, 20);
-        _lblUsuario.AutoSize = true;
+        _lblUsuario = new Label
+        {
+            Text     = $"Usuario: {_session.UserFullName} | {DateTime.Now:dd/MM/yyyy}",
+            Location = new Point(380, 20),
+            AutoSize = true
+        };
         topbar.Controls.Add(_lblUsuario);
 
-        Button actualizar = new Button();
-        actualizar.Text     = "Actualizar";
-        actualizar.Location = new Point(870, 15);
-        actualizar.Click   += (s, e) => CargarDashboard();
+        Button actualizar = new Button
+        {
+            Text     = "Actualizar",
+            Location = new Point(850, 15)
+        };
+        actualizar.Click += (_, _) => CargarDashboard();
         topbar.Controls.Add(actualizar);
 
-        // TARJETAS — se guarda referencia a los labels para actualizar dinámicamente
-        (_lblMesasValor,   _lblMesasSub)  = CrearCard("Mesas Ocupadas",    "...", "Cargando...",    230, 80);
-        (_lblPedidosValor, _)             = CrearCard("Pedidos Pendientes", "...", "En cocina",     480, 80);
-        (_lblVentasValor,  _)             = CrearCard("Ventas del Día",     "...", "Total facturado", 730, 80);
+        // ── CARDS ──────────────────────────────────────────────────────────────
+        (_lblMesasValor,   _lblMesasSub) = CrearCard("Mesas Ocupadas",    "...", "Cargando...",     230, 80);
+        (_lblPedidosValor, _)            = CrearCard("Pedidos Pendientes", "...", "En cocina",       480, 80);
+        (_lblVentasValor,  _)            = CrearCard("Ventas del Día",     "...", "Total facturado", 730, 80);
 
-        // ACCESOS RÁPIDOS
-        Label accesos = new Label();
-        accesos.Text     = "Accesos Rápidos";
-        accesos.Location = new Point(230, 230);
-        accesos.AutoSize = true;
+        // ── ACCESOS RÁPIDOS ────────────────────────────────────────────────────
+        Label accesos = new Label
+        {
+            Text     = "Accesos Rápidos",
+            Font     = new Font("Segoe UI", 10, FontStyle.Bold),
+            Location = new Point(230, 230),
+            AutoSize = true
+        };
         this.Controls.Add(accesos);
 
-        CrearBotonRapido("Nueva Venta",        230, 260);
-        CrearBotonRapido("Registrar Cliente",  380, 260);
-        CrearBotonRapido("Revisar Stock",      530, 260);
-        CrearBotonRapido("Configuración",      680, 260);
+        CrearBotonRapido("🧾 Nueva Venta",    230, 260,
+            _session.HasRole(UserRole.Administrator, UserRole.Cashier, UserRole.Server)
+                ? AbrirVentas : null);
 
-        // AVISOS — se mantienen como placeholders (conectar a NotificationsController)
-        Panel aviso1 = new Panel();
-        aviso1.BackColor = Color.Khaki;
-        aviso1.Size      = new Size(900, 40);
-        aviso1.Location  = new Point(230, 350);
+        CrearBotonRapido("📦 Revisar Stock",  380, 260,
+            _session.HasRole(UserRole.Administrator)
+                ? AbrirInventario : null);
 
-        Label lbl1 = new Label();
-        lbl1.Text     = "⚠ Inventario: conectar a GET api/Notifications para mostrar alertas dinámicas";
-        lbl1.Location = new Point(10, 10);
-        lbl1.AutoSize = true;
+        CrearBotonRapido("🍳 Cocina",         530, 260,
+            _session.HasRole(UserRole.Administrator, UserRole.KitchenStaff)
+                ? AbrirCocina : null);
 
-        aviso1.Controls.Add(lbl1);
-        this.Controls.Add(aviso1);
+        CrearBotonRapido("⚙ Configuración",  680, 260,
+            _session.HasRole(UserRole.Administrator)
+                ? AbrirConfiguracion : null);
 
-        Panel aviso2 = new Panel();
-        aviso2.BackColor = Color.LightBlue;
-        aviso2.Size      = new Size(900, 40);
-        aviso2.Location  = new Point(230, 400);
+        // ── NOTIFICACIONES ─────────────────────────────────────────────────────
+        Label lblNotifTitle = new Label
+        {
+            Text     = "Notificaciones del Sistema",
+            Font     = new Font("Segoe UI", 10, FontStyle.Bold),
+            Location = new Point(230, 355),
+            AutoSize = true
+        };
+        this.Controls.Add(lblNotifTitle);
 
-        Label lbl2 = new Label();
-        lbl2.Text     = "ℹ Notificaciones del sistema cargando...";
-        lbl2.Location = new Point(10, 10);
-        lbl2.AutoSize = true;
-
-        aviso2.Controls.Add(lbl2);
-        this.Controls.Add(aviso2);
+        _pnlNotificaciones = new FlowLayoutPanel
+        {
+            Location      = new Point(230, 382),
+            Size          = new Size(920, 240),
+            AutoScroll    = true,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents  = false,
+            BackColor     = Color.FromArgb(240, 240, 240)
+        };
+        this.Controls.Add(_pnlNotificaciones);
     }
+
+    // ── Navigation actions ────────────────────────────────────────────────────
+
+    private void AbrirVentas()
+    {
+        new VentasForm(_apiService, _session, _pdfService).ShowDialog();
+        CargarDashboard();
+    }
+
+    private void AbrirInventario() =>
+        new InventarioForm(_apiService, _pdfService).ShowDialog();
+
+    private void AbrirCocina() =>
+        new KitchenDisplayForm(_apiService, _session).ShowDialog();
+
+    private void AbrirUsuarios() =>
+        new Restaurant.Client.Features.Users.UsuariosForm(_apiService).ShowDialog();
+
+    private void AbrirReportes() =>
+        new ReportesForm(_apiService, _session, _pdfService).ShowDialog();
+
+    private void AbrirConfiguracion() =>
+        new ConfiguracionForm(_apiService, _session).ShowDialog();
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    /// <summary>
-    /// Crea una tarjeta en el dashboard y devuelve referencias a los labels
-    /// de valor y subtítulo para poder actualizarlos dinámicamente.
-    /// </summary>
     private (Label lblValor, Label lblSub) CrearCard(string titulo, string valor, string sub, int x, int y)
     {
-        Panel card = new Panel();
-        card.Size        = new Size(220, 120);
-        card.Location    = new Point(x, y);
-        card.BackColor   = Color.White;
-        card.BorderStyle = BorderStyle.FixedSingle;
+        Panel card = new Panel
+        {
+            Size        = new Size(220, 120),
+            Location    = new Point(x, y),
+            BackColor   = Color.White,
+            BorderStyle = BorderStyle.FixedSingle
+        };
 
-        Label t = new Label();
-        t.Text     = titulo;
-        t.Location = new Point(10, 10);
-        t.AutoSize = true;
+        Label t = new Label { Text = titulo, Location = new Point(10, 10),  AutoSize = true };
+        Label v = new Label { Text = valor,  Font = new Font("Segoe UI", 18, FontStyle.Bold),
+                              Location = new Point(10, 35), AutoSize = true };
+        Label s = new Label { Text = sub,    Location = new Point(10, 82),  AutoSize = true,
+                              ForeColor = Color.DimGray };
 
-        Label v = new Label();
-        v.Text     = valor;
-        v.Font     = new Font("Segoe UI", 18, FontStyle.Bold);
-        v.Location = new Point(10, 40);
-        v.AutoSize = true;
-
-        Label s = new Label();
-        s.Text     = sub;
-        s.Location = new Point(10, 80);
-        s.AutoSize = true;
-
-        card.Controls.Add(t);
-        card.Controls.Add(v);
-        card.Controls.Add(s);
+        card.Controls.AddRange(new Control[] { t, v, s });
         this.Controls.Add(card);
-
         return (v, s);
     }
 
-    private void CrearBotonRapido(string texto, int x, int y)
+    private void CrearBotonRapido(string texto, int x, int y, Action? onClick)
     {
-        Button btn = new Button();
-        btn.Text     = texto;
-        btn.Size     = new Size(130, 60);
-        btn.Location = new Point(x, y);
+        Button btn = new Button
+        {
+            Text     = texto,
+            Size     = new Size(130, 60),
+            Location = new Point(x, y),
+            Enabled  = onClick != null
+        };
+
+        if (onClick != null)
+            btn.Click += (_, _) => onClick();
+
         this.Controls.Add(btn);
     }
 }

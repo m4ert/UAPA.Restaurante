@@ -9,10 +9,11 @@ namespace Restaurant.WebApi.Controllers;
 
 [ApiController]
 [Route("[controller]")]
-//[Authorize]
 public class UserController(AppDbContext context) : ControllerBase
 {
+    // GET — Administrator only (sensitive user data)
     [HttpGet]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> GetAllAsync(CancellationToken token)
     {
         var users = await context.Users
@@ -24,6 +25,7 @@ public class UserController(AppDbContext context) : ControllerBase
     }
 
     [HttpGet("{id:long}")]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> GetByIdAsync(long id, CancellationToken token)
     {
         var user = await context.Users.AsNoTracking()
@@ -32,7 +34,9 @@ public class UserController(AppDbContext context) : ControllerBase
         return user is null ? NotFound() : Ok(UserMapper.ToResponse(user));
     }
 
+    // POST/PUT/DELETE — Administrator only
     [HttpPost]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> CreateAsync([FromBody] CreateUserRequestDto requestDto, CancellationToken token)
     {
         bool usernameExists = await context.Users
@@ -49,6 +53,7 @@ public class UserController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id:long}")]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> UpdateAsync(long id, [FromBody] UpdateUserRequestDto requestDto, CancellationToken token)
     {
         var entity = await context.Users
@@ -70,6 +75,7 @@ public class UserController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id:long}")]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> DeleteAsync(long id, CancellationToken token)
     {
         var entity = await context.Users

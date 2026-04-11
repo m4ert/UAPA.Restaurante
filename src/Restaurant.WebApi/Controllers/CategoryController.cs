@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Shared.DTOs.Categories;
@@ -8,8 +9,10 @@ namespace Restaurant.WebApi.Controllers;
 
 [ApiController]
 [Route("[controller]")]
+[Authorize]
 public class CategoryController(AppDbContext context) : ControllerBase
 {
+    // GET — all authenticated roles
     [HttpGet]
     public async Task<IActionResult> GetAllAsync(CancellationToken token)
     {
@@ -42,7 +45,9 @@ public class CategoryController(AppDbContext context) : ControllerBase
         return Ok(categories);
     }
 
+    // POST/PUT/DELETE — Administrator only
     [HttpPost]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> CreateAsync([FromBody] CategoryRequestDto requestDto, CancellationToken token)
     {
         var entity = CategoryMapper.ToEntity(requestDto);
@@ -53,6 +58,7 @@ public class CategoryController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id:long}")]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> UpdateAsync(long id, [FromBody] CategoryRequestDto requestDto, CancellationToken token)
     {
         var entity = await context.Categories
@@ -68,6 +74,7 @@ public class CategoryController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id:long}")]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> DeleteAsync(long id, CancellationToken token)
     {
         var entity = await context.Categories

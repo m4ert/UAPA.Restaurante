@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Restaurant.WebApi.Services.Interfaces;
 
 namespace Restaurant.WebApi.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class NotificationsController : ControllerBase
 {
     private readonly INotificationService _notificationService;
@@ -14,7 +16,7 @@ public class NotificationsController : ControllerBase
         _notificationService = notificationService;
     }
 
-    // notifications
+    // GET api/notifications
     [HttpGet]
     public async Task<IActionResult> GetSystemNotifications()
     {

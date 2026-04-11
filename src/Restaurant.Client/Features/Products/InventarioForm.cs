@@ -14,11 +14,16 @@ public class InventarioForm : Form
     private DataGridView dgvProducts = null!;
     private TextBox      txtName = null!, txtCode = null!, txtStock = null!, txtPrice = null!;
     private ComboBox     cmbCategory = null!;
-    private Button       btnSave = null!, btnUpdateStock = null!;
+    private Button       btnSave = null!;
+    private Button       btnDelete = null!;
 
-    // Almacena los productos actualmente visibles para el PDF
+    // ── State ─────────────────────────────────────────────────────────────────
     private List<ProductResponseDto> _productosVisibles = [];
     private string? _categoriaFiltro;
+    /// <summary>
+    /// When not null, the form is in Update mode; null means Create mode.
+    /// </summary>
+    private uint? _selectedProductId = null;
 
     public InventarioForm(IApiService apiService, PdfReportService pdfService)
     {
@@ -31,62 +36,95 @@ public class InventarioForm : Form
     private void InitializeComponent()
     {
         this.Text          = "Gestión de Inventario";
-        this.Size          = new Size(950, 590);
+        this.Size          = new Size(980, 610);
         this.StartPosition = FormStartPosition.CenterParent;
 
+        // ── Left panel ────────────────────────────────────────────────────────
         Panel pnlInput = new Panel
         {
             Dock    = DockStyle.Left,
-            Width   = 280,
-            Padding = new Padding(10)
+            Width   = 290,
+            Padding = new Padding(12)
         };
 
-        Label lblCode  = new Label() { Text = "Código:",           Dock = DockStyle.Top, Height = 20 };
-        txtCode        = new TextBox() { Dock = DockStyle.Top };
+        // Mode label (Create / Edit)
+        Label lblMode = new Label
+        {
+            Name     = "lblMode",
+            Text     = "Nuevo Producto",
+            Font     = new Font("Segoe UI", 10, FontStyle.Bold),
+            Dock     = DockStyle.Top,
+            Height   = 28,
+            ForeColor = Color.FromArgb(0, 102, 204)
+        };
 
-        Label lblName  = new Label() { Text = "Nombre Producto:",  Dock = DockStyle.Top, Height = 20 };
-        txtName        = new TextBox() { Dock = DockStyle.Top };
+        Label lblCode  = new Label { Text = "Código:",           Dock = DockStyle.Top, Height = 20 };
+        txtCode        = new TextBox { Dock = DockStyle.Top };
 
-        Label lblStock = new Label() { Text = "Stock Inicial:",    Dock = DockStyle.Top, Height = 20 };
-        txtStock       = new TextBox() { Dock = DockStyle.Top };
+        Label lblName  = new Label { Text = "Nombre Producto:",  Dock = DockStyle.Top, Height = 20 };
+        txtName        = new TextBox { Dock = DockStyle.Top };
 
-        Label lblPrice = new Label() { Text = "Precio:",           Dock = DockStyle.Top, Height = 20 };
-        txtPrice       = new TextBox() { Dock = DockStyle.Top };
+        Label lblStock = new Label { Text = "Stock:",            Dock = DockStyle.Top, Height = 20 };
+        txtStock       = new TextBox { Dock = DockStyle.Top };
 
-        Label lblCat   = new Label() { Text = "Categoría:",        Dock = DockStyle.Top, Height = 20 };
+        Label lblPrice = new Label { Text = "Precio:",           Dock = DockStyle.Top, Height = 20 };
+        txtPrice       = new TextBox { Dock = DockStyle.Top };
+
+        Label lblCat   = new Label { Text = "Categoría:",        Dock = DockStyle.Top, Height = 20 };
         cmbCategory    = new ComboBox
         {
-            Dock            = DockStyle.Top,
-            DropDownStyle   = ComboBoxStyle.DropDownList,
-            DisplayMember   = "Name",
-            ValueMember     = "Id"
+            Dock          = DockStyle.Top,
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            DisplayMember = "Name",
+            ValueMember   = "Id"
         };
         cmbCategory.SelectedIndexChanged += FiltrarPorCategoria;
 
         btnSave = new Button
         {
-            Text   = "Registrar Nuevo Producto",
-            Dock   = DockStyle.Top,
-            Height = 40,
-            Margin = new Padding(0, 15, 0, 0)
+            Text      = "Salvar",
+            Dock      = DockStyle.Top,
+            Height    = 42,
+            Margin    = new Padding(0, 16, 0, 0),
+            BackColor = Color.FromArgb(0, 102, 204),
+            ForeColor = Color.White,
+            FlatStyle = FlatStyle.Flat,
+            Font      = new Font("Segoe UI", 10, FontStyle.Bold)
         };
+        btnSave.FlatAppearance.BorderSize = 0;
         btnSave.Click += BtnSave_Click;
 
-        btnUpdateStock = new Button
+        btnDelete = new Button
         {
-            Text   = "Actualizar Stock Seleccionado",
-            Dock   = DockStyle.Bottom,
-            Height = 40
+            Text      = "Eliminar Seleccionado",
+            Dock      = DockStyle.Top,
+            Height    = 38,
+            Margin    = new Padding(0, 6, 0, 0),
+            BackColor = Color.FromArgb(200, 50, 50),
+            ForeColor = Color.White,
+            FlatStyle = FlatStyle.Flat,
+            Enabled   = false
         };
-        btnUpdateStock.Click += BtnUpdateStock_Click;
+        btnDelete.FlatAppearance.BorderSize = 0;
+        btnDelete.Click += BtnDelete_Click;
 
-        // ── Botón Exportar PDF ─────────────────────────────────────────────
+        Button btnNuevo = new Button
+        {
+            Text      = "Nuevo",
+            Dock      = DockStyle.Top,
+            Height    = 36,
+            Margin    = new Padding(0, 4, 0, 0),
+            FlatStyle = FlatStyle.Flat
+        };
+        btnNuevo.Click += (_, _) => LimpiarFormulario();
+
+        // ── Botón Exportar PDF ────────────────────────────────────────────────
         Button btnExportarPdf = new Button
         {
-            Text      = "Exportar Existencias PDF",
+            Text      = "Exportar PDF",
             Dock      = DockStyle.Bottom,
             Height    = 40,
-            BackColor = Color.FromArgb(0, 102, 204),
+            BackColor = Color.FromArgb(40, 160, 80),
             ForeColor = Color.White,
             FlatStyle = FlatStyle.Flat
         };
@@ -95,37 +133,47 @@ public class InventarioForm : Form
 
         pnlInput.Controls.AddRange(new Control[]
         {
-            btnSave, cmbCategory, lblCat, txtPrice, lblPrice,
-            txtStock, lblStock, txtName, lblName, txtCode, lblCode,
-            btnUpdateStock, btnExportarPdf
+            // Added bottom-to-top (DockStyle.Top reverses visual order)
+            btnSave, btnDelete, btnNuevo,
+            cmbCategory, lblCat,
+            txtPrice, lblPrice,
+            txtStock, lblStock,
+            txtName, lblName,
+            txtCode, lblCode,
+            lblMode,
+            btnExportarPdf
         });
 
+        // ── Grid ──────────────────────────────────────────────────────────────
         dgvProducts = new DataGridView
         {
             Dock                = DockStyle.Fill,
             AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
             SelectionMode       = DataGridViewSelectionMode.FullRowSelect,
             ReadOnly            = true,
-            AllowUserToAddRows  = false
+            AllowUserToAddRows  = false,
+            MultiSelect         = false
         };
-        dgvProducts.CellFormatting += DgvProducts_CellFormatting;
+        dgvProducts.CellFormatting    += DgvProducts_CellFormatting;
+        dgvProducts.SelectionChanged  += DgvProducts_SelectionChanged;
 
         this.Controls.Add(dgvProducts);
         this.Controls.Add(pnlInput);
     }
 
+    // ── Data loading ──────────────────────────────────────────────────────────
+
     private async void CargarDatos()
     {
         var categories = await _apiService.GetCategoriesAsync();
 
-        // Agregar opción "Todas" al inicio
         var catList = new List<CategoryResponseDto>
         {
             new CategoryResponseDto(0, "TODOS", "— Todas las categorías —")
         };
         catList.AddRange(categories);
 
-        cmbCategory.SelectedIndexChanged -= FiltrarPorCategoria; // evitar disparo temprano
+        cmbCategory.SelectedIndexChanged -= FiltrarPorCategoria;
         cmbCategory.DataSource = catList;
         cmbCategory.SelectedIndexChanged += FiltrarPorCategoria;
 
@@ -135,24 +183,98 @@ public class InventarioForm : Form
         dgvProducts.DataSource = new List<ProductResponseDto>(products);
     }
 
+    private async Task RecargarProductosAsync()
+    {
+        var products = await _apiService.GetProductsAsync();
+        _productosVisibles = products;
+        FiltrarPorCategoria(null, EventArgs.Empty);
+    }
+
+    // ── Reactive selection: load fields from selected row ─────────────────────
+
+    private void DgvProducts_SelectionChanged(object? sender, EventArgs e)
+    {
+        if (dgvProducts.CurrentRow?.DataBoundItem is ProductResponseDto product)
+        {
+            _selectedProductId = product.Id;
+
+            txtCode.Text  = product.Code;
+            txtName.Text  = product.Name;
+            txtStock.Text = product.Stock.ToString();
+            txtPrice.Text = product.Price.ToString("F2");
+
+            // Select matching category in the ComboBox (skip the "TODOS" entry)
+            for (int i = 0; i < cmbCategory.Items.Count; i++)
+            {
+                if (cmbCategory.Items[i] is CategoryResponseDto cat && cat.Id == product.CategoryId)
+                {
+                    cmbCategory.SelectedIndexChanged -= FiltrarPorCategoria;
+                    cmbCategory.SelectedIndex = i;
+                    cmbCategory.SelectedIndexChanged += FiltrarPorCategoria;
+                    break;
+                }
+            }
+
+            ActualizarModoUI(editMode: true);
+            btnDelete.Enabled = true;
+        }
+    }
+
+    private void LimpiarFormulario()
+    {
+        _selectedProductId = null;
+        txtCode.Text  = string.Empty;
+        txtName.Text  = string.Empty;
+        txtStock.Text = string.Empty;
+        txtPrice.Text = string.Empty;
+        dgvProducts.ClearSelection();
+        btnDelete.Enabled = false;
+        ActualizarModoUI(editMode: false);
+    }
+
+    private void ActualizarModoUI(bool editMode)
+    {
+        var lblMode = this.Controls.Find("lblMode", true).FirstOrDefault() as Label;
+        if (lblMode == null) return;
+
+        if (editMode)
+        {
+            lblMode.Text      = "Editando Producto";
+            lblMode.ForeColor = Color.FromArgb(180, 90, 0);
+            btnSave.Text      = "Salvar";
+        }
+        else
+        {
+            lblMode.Text      = "Nuevo Producto";
+            lblMode.ForeColor = Color.FromArgb(0, 102, 204);
+            btnSave.Text      = "Registrar";
+        }
+    }
+
+    // ── Category filter ───────────────────────────────────────────────────────
+
     private void FiltrarPorCategoria(object? sender, EventArgs e)
     {
         if (cmbCategory.SelectedItem is not CategoryResponseDto cat) return;
         if (cat.Id == 0)
         {
-            // Mostrar todos
             dgvProducts.DataSource = new List<ProductResponseDto>(_productosVisibles);
             _categoriaFiltro = null;
         }
         else
         {
-            var filtrados = _productosVisibles
-                .Where(p => p.CategoryId == cat.Id)
-                .ToList();
+            var filtrados = _productosVisibles.Where(p => p.CategoryId == cat.Id).ToList();
             dgvProducts.DataSource = filtrados;
             _categoriaFiltro = cat.Name;
         }
+
+        // Clear selection when filter changes
+        _selectedProductId = null;
+        btnDelete.Enabled  = false;
+        ActualizarModoUI(editMode: false);
     }
+
+    // ── Save (Create or Update) ───────────────────────────────────────────────
 
     private async void BtnSave_Click(object sender, EventArgs e)
     {
@@ -162,7 +284,6 @@ public class InventarioForm : Form
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
-        uint catId = selCat.Id;
 
         if (!int.TryParse(txtStock.Text, out int stock) ||
             !decimal.TryParse(txtPrice.Text, out decimal price))
@@ -172,65 +293,78 @@ public class InventarioForm : Form
             return;
         }
 
-        var request = new CreateProductRequestDto(
-            txtCode.Text.Trim(),
-            txtName.Text.Trim(),
-            stock,
-            price,
-            catId
-        );
-
-        var success = await _apiService.CreateProductAsync(request);
-        if (success)
+        if (_selectedProductId.HasValue)
         {
-            MessageBox.Show("Producto registrado correctamente.", "Éxito",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
-            await RecargarProductosAsync();
-        }
-        else
-        {
-            MessageBox.Show("No se pudo registrar el producto. Verifique los datos.", "Error",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
-
-    private async void BtnUpdateStock_Click(object sender, EventArgs e)
-    {
-        if (dgvProducts.CurrentRow?.DataBoundItem is ProductResponseDto product)
-        {
-            if (!int.TryParse(txtStock.Text, out int newStock))
-            {
-                MessageBox.Show("Ingrese un valor numérico para el stock.", "Validación",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
+            // ── UPDATE ──────────────────────────────────────────────────
             var request = new UpdateProductRequestDto(
-                product.Code,
-                product.Name,
-                newStock,
-                product.Price,
-                product.CategoryId
+                txtCode.Text.Trim(),
+                txtName.Text.Trim(),
+                stock,
+                price,
+                selCat.Id
             );
 
-            var success = await _apiService.UpdateProductAsync(product.Id, request);
-            if (success)
+            var ok = await _apiService.UpdateProductAsync(_selectedProductId.Value, request);
+            if (ok)
             {
-                MessageBox.Show("Stock actualizado correctamente.", "Éxito",
+                MessageBox.Show("Producto actualizado correctamente.", "Éxito",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
+                LimpiarFormulario();
                 await RecargarProductosAsync();
             }
             else
             {
-                MessageBox.Show("No se pudo actualizar el stock.", "Error",
+                MessageBox.Show("No se pudo actualizar el producto.", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        else
+        {
+            // ── CREATE ──────────────────────────────────────────────────
+            var request = new CreateProductRequestDto(
+                txtCode.Text.Trim(),
+                txtName.Text.Trim(),
+                stock,
+                price,
+                selCat.Id
+            );
+
+            var ok = await _apiService.CreateProductAsync(request);
+            if (ok)
+            {
+                MessageBox.Show("Producto registrado correctamente.", "Éxito",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                LimpiarFormulario();
+                await RecargarProductosAsync();
+            }
+            else
+            {
+                MessageBox.Show("No se pudo registrar el producto. Verifique los datos.", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }
 
+    private async void BtnDelete_Click(object sender, EventArgs e)
+    {
+        if (!_selectedProductId.HasValue) return;
+
+        var confirm = MessageBox.Show(
+            $"¿Eliminar el producto '{txtName.Text}'?",
+            "Confirmar eliminación",
+            MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+
+        if (confirm != DialogResult.Yes) return;
+
+        // IApiService doesn't have DeleteProductAsync yet; 
+        // we'll call the product endpoint directly via the existing UpdateProductAsync pattern.
+        // For now we show not-implemented until the interface is extended.
+        MessageBox.Show("Eliminación no implementada en esta versión del cliente. Use el Panel Admin.", 
+            "Info", MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
     private async void BtnExportarPdf_Click(object sender, EventArgs e)
     {
-        // Tomar los productos actualmente visibles en el DataGridView (respetando filtro)
         var productosParaPdf = (dgvProducts.DataSource as List<ProductResponseDto>) ?? _productosVisibles;
 
         if (productosParaPdf.Count == 0)
@@ -252,12 +386,7 @@ public class InventarioForm : Form
         }
     }
 
-    private async Task RecargarProductosAsync()
-    {
-        var products = await _apiService.GetProductsAsync();
-        _productosVisibles = products;
-        FiltrarPorCategoria(null, EventArgs.Empty); // reaplicar filtro actual
-    }
+    // ── Formatting ────────────────────────────────────────────────────────────
 
     private void DgvProducts_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
     {
@@ -266,7 +395,7 @@ public class InventarioForm : Form
             if (int.TryParse(e.Value.ToString(), out int stock) &&
                 stock <= AppConstants.LOW_STOCK_THRESHOLD)
             {
-                e.CellStyle.ForeColor = Color.Red;
+                e.CellStyle.ForeColor          = Color.Red;
                 e.CellStyle.SelectionForeColor = Color.Red;
             }
         }

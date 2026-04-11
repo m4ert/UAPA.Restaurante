@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Restaurant.Shared.DTOs.Products;
@@ -10,7 +11,9 @@ namespace Restaurant.WebApi.Controllers;
 [Route("[controller]")]
 public class ProductController(AppDbContext context) : ControllerBase
 {
+    // GET — all authenticated roles (needed by Sales, Kitchen, etc.)
     [HttpGet]
+    [Authorize]
     public async Task<IActionResult> GetAllAsync(CancellationToken token)
     {
         var products = await context.Products
@@ -23,6 +26,7 @@ public class ProductController(AppDbContext context) : ControllerBase
     }
 
     [HttpGet("{id:long}")]
+    [Authorize]
     public async Task<IActionResult> GetByIdAsync(long id, CancellationToken token)
     {
         var product = await context.Products.AsNoTracking()
@@ -33,6 +37,7 @@ public class ProductController(AppDbContext context) : ControllerBase
     }
 
     [HttpGet("by-code/{code}")]
+    [Authorize]
     public async Task<IActionResult> GetByCodeAsync(string code, CancellationToken token)
     {
         var product = await context.Products
@@ -43,7 +48,9 @@ public class ProductController(AppDbContext context) : ControllerBase
         return product is null ? NotFound() : Ok(ProductMapper.ToResponse(product));
     }
 
+    // POST/PUT/DELETE — Administrator only
     [HttpPost]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> CreateAsync([FromBody] CreateProductRequestDto requestDto, CancellationToken token)
     {
         bool categoryExists = await context.Categories.AnyAsync(c => c.Id == requestDto.CategoryId, token);
@@ -54,13 +61,13 @@ public class ProductController(AppDbContext context) : ControllerBase
         context.Products.Add(entity);
         await context.SaveChangesAsync(token);
 
-        // Fetch again to include category for the response
         await context.Entry(entity).Reference(e => e.Category).LoadAsync(token);
 
         return CreatedAtAction(nameof(GetByIdAsync), new { id = entity.Id }, ProductMapper.ToResponse(entity));
     }
 
     [HttpPut("{id:long}")]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> UpdateAsync(long id, [FromBody] UpdateProductRequestDto requestDto, CancellationToken token)
     {
         var entity = await context.Products
@@ -76,13 +83,13 @@ public class ProductController(AppDbContext context) : ControllerBase
         ProductMapper.ApplyUpdate(entity, requestDto);
         await context.SaveChangesAsync(token);
 
-        // Fetch again to include category for the response
         await context.Entry(entity).Reference(e => e.Category).LoadAsync(token);
 
         return Ok(ProductMapper.ToResponse(entity));
     }
 
     [HttpDelete("{id:long}")]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> DeleteAsync(long id, CancellationToken token)
     {
         var entity = await context.Products

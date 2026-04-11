@@ -179,6 +179,56 @@ public class OrderService : IOrderService
         return true;
     }
 
+    public async Task<List<PendingOrderResponseDto>> GetKitchenOrdersAsync()
+    {
+        return await _context.Orders
+            .Where(o => o.Status == OrderStatus.Pending || o.Status == OrderStatus.InPreparation)
+            .Include(o => o.Table)
+            .Include(o => o.User)
+            .Include(o => o.OrderDetails)
+                .ThenInclude(od => od.Product)
+            .OrderBy(o => o.Stamp)
+            .Select(o => new PendingOrderResponseDto
+            {
+                Id = o.Id,
+                TableName = o.Table.Name,
+                WaiterName = o.User.FullName,
+                TotalAmount = o.TotalAmount,
+                Status = o.Status.ToString(),
+                Stamp = o.Stamp,
+                Details = o.OrderDetails.Select(od => new PendingOrderDetailDto
+                {
+                    ProductName = od.Product.Name,
+                    Quantity = od.Quantity,
+                    Price = od.Price,
+                    SubTotal = od.SubTotal
+                }).ToList()
+            })
+            .ToListAsync();
+    }
+
+    public async Task<bool> UpdateOrderStatusAsync(uint orderId, OrderStatus newStatus)
+    {
+        var order = await _context.Orders
+            .FirstOrDefaultAsync(o => o.Id == orderId);
+
+        if (order == null) return false;
+
+        // Validate allowed transitions for kitchen
+        bool validTransition = (order.Status, newStatus) switch
+        {
+            (OrderStatus.Pending, OrderStatus.InPreparation) => true,
+            (OrderStatus.InPreparation, OrderStatus.Ready)   => true,
+            _ => false
+        };
+
+        if (!validTransition) return false;
+
+        order.Status = newStatus;
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<OrderResponseDto?> FacturarCuentaAsync(uint orderId)
     {
         var order = await _context.Orders

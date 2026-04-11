@@ -1,11 +1,14 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Restaurant.Shared.DTOs.Orders;
+using Restaurant.Shared.Enums;
 using Restaurant.WebApi.Services.Interfaces;
 
 namespace Restaurant.WebApi.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class OrdersController : ControllerBase
 {
     private readonly IOrderService _orderService;
@@ -15,8 +18,9 @@ public class OrdersController : ControllerBase
         _orderService = orderService;
     }
 
-    // POST api/orders — crear nueva orden
+    // POST api/orders — Server, Cashier, Administrator
     [HttpPost]
+    [Authorize(Roles = "Server,Cashier,Administrator")]
     public async Task<IActionResult> CreateOrder([FromBody] CreateOrderRequestDto request)
     {
         if (request.Details == null || request.Details.Count == 0)
@@ -29,7 +33,7 @@ public class OrdersController : ControllerBase
         return CreatedAtAction(nameof(GetPendingOrders), new { }, result);
     }
 
-    // GET api/orders/pending
+    // GET api/orders/pending — all authenticated roles
     [HttpGet("pending")]
     public async Task<IActionResult> GetPendingOrders()
     {
@@ -37,8 +41,18 @@ public class OrdersController : ControllerBase
         return Ok(orders);
     }
 
+    // GET api/orders/kitchen — KitchenStaff and Administrator
+    [HttpGet("kitchen")]
+    [Authorize(Roles = "KitchenStaff,Administrator")]
+    public async Task<IActionResult> GetKitchenOrders()
+    {
+        var orders = await _orderService.GetKitchenOrdersAsync();
+        return Ok(orders);
+    }
+
     // daily-sales
     [HttpGet("daily-sales")]
+    [Authorize(Roles = "Cashier,Administrator")]
     public async Task<IActionResult> GetDailySales()
     {
         var sales = await _orderService.GetDailySalesAsync();
@@ -47,6 +61,7 @@ public class OrdersController : ControllerBase
 
     // pre-cuenta/{tableId}
     [HttpGet("pre-cuenta/{tableId}")]
+    [Authorize(Roles = "Server,Cashier,Administrator")]
     public async Task<IActionResult> GetPreCuenta(uint tableId)
     {
         var preCuenta = await _orderService.GetPreCuentaAsync(tableId);
@@ -54,8 +69,9 @@ public class OrdersController : ControllerBase
         return Ok(preCuenta);
     }
 
-   
+    // PUT api/orders/{orderId}/send-to-kitchen — Server, Administrator
     [HttpPut("{orderId}/send-to-kitchen")]
+    [Authorize(Roles = "Server,Administrator")]
     public async Task<IActionResult> SendToKitchen(uint orderId)
     {
         var result = await _orderService.SendOrderToKitchenAsync(orderId);
@@ -63,8 +79,22 @@ public class OrdersController : ControllerBase
         return Ok(new { message = "Pedido enviado a cocina exitosamente." });
     }
 
-    // {orderId}/facturar
+    // PUT api/orders/{orderId}/status — KitchenStaff and Administrator
+    [HttpPut("{orderId}/status")]
+    [Authorize(Roles = "KitchenStaff,Administrator")]
+    public async Task<IActionResult> UpdateOrderStatus(uint orderId, [FromBody] UpdateOrderStatusRequestDto request)
+    {
+        if (!Enum.TryParse<OrderStatus>(request.Status, true, out var newStatus))
+            return BadRequest("Estado de pedido no válido.");
+
+        var result = await _orderService.UpdateOrderStatusAsync(orderId, newStatus);
+        if (!result) return BadRequest("Transición de estado no permitida o pedido no encontrado.");
+        return Ok(new { message = $"Estado actualizado a {newStatus}." });
+    }
+
+    // PUT api/orders/{orderId}/facturar — Cashier, Administrator
     [HttpPut("{orderId}/facturar")]
+    [Authorize(Roles = "Cashier,Administrator")]
     public async Task<IActionResult> Facturar(uint orderId)
     {
         var result = await _orderService.FacturarCuentaAsync(orderId);
